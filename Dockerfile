@@ -6,6 +6,7 @@ COPY global.json ./
 COPY src/SupportAssistant/SupportAssistant.csproj src/SupportAssistant/
 RUN dotnet restore src/SupportAssistant/SupportAssistant.csproj
 
+COPY demo-veri/ demo-veri/
 COPY src/ src/
 RUN dotnet publish src/SupportAssistant/SupportAssistant.csproj -c Release -o /app --no-restore
 

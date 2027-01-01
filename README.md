@@ -2,7 +2,7 @@
 
 İşletme belgelerinden kaynak göstererek cevap veren, web sitelerine tek satır kodla eklenebilen RAG tabanlı müşteri destek botu.
 
-> Geliştirme aşamasında. Hesap açma, belge yükleme ve belgelerin arka planda parçalanması hazır (şimdilik yalnızca API). Arama, sohbet ve arayüz henüz yok. Hedeflenen kapsam: [docs/SPEC.md](docs/SPEC.md)
+> Geliştirme aşamasında. Hesap açma, belge yükleme, arka planda işleme ve hibrit arama hazır (şimdilik yalnızca API). Sohbet ve arayüz henüz yok. Hedeflenen kapsam: [docs/SPEC.md](docs/SPEC.md)
 
 **Teknolojiler:** ASP.NET Core (.NET 10), EF Core, PostgreSQL + pgvector, Docker, xUnit, GitHub Actions
 
@@ -41,6 +41,17 @@ Yeni migration eklemek için:
 dotnet tool restore
 dotnet ef migrations add MigrationAdi --project src/SupportAssistant -o Data/Migrations
 ```
+
+## Arama nasıl çalışır?
+
+Her soru iki yöntemle aranır ve sonuçlar Reciprocal Rank Fusion ile birleştirilir:
+
+- **Vektör arama** (pgvector): anlamca yakın parçaları bulur.
+- **Tam metin arama** (PostgreSQL, Türkçe): ortak kelimeleri bulur. `IŞIK`/`ışık` ve `IBAN`/`iban` gibi yazımlar eşleşir.
+
+Giriş yaptıktan sonra `/api/search?q=...&mode=Hybrid|Vector|Text` ile her yöntem ayrı denenebilir.
+
+Varsayılan `Fake` embedding sağlayıcısı anahtarsız çalışır ama anlamı bilmez, yalnızca ortak kelimelere bakar. Gerçek bir model için `.env` içindeki `EMBEDDING_*` değerleri doldurulur. Model değişince belgeler kendiliğinden yeniden işlenir.
 
 ## Klasörler
 

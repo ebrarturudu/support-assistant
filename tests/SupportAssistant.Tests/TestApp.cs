@@ -1,5 +1,7 @@
 using Microsoft.AspNetCore.Hosting;
 using Microsoft.AspNetCore.Mvc.Testing;
+using Microsoft.Extensions.DependencyInjection;
+using SupportAssistant.Accounts;
 using Testcontainers.PostgreSql;
 
 [assembly: AssemblyFixture(typeof(SupportAssistant.Tests.TestApp))]
@@ -20,6 +22,14 @@ public sealed class TestApp : WebApplicationFactory<Program>, IAsyncLifetime
         await Database.StartAsync();
         // Starts the app now: test classes run in parallel, and the lazy start is not thread-safe.
         _ = Server;
+    }
+
+    /// <summary>Services that see the data of one tenant, as in a request of that tenant.</summary>
+    public IServiceScope ScopeFor(Guid tenantId)
+    {
+        var scope = Services.CreateScope();
+        scope.ServiceProvider.GetRequiredService<CurrentTenant>().Use(tenantId);
+        return scope;
     }
 
     protected override void ConfigureWebHost(IWebHostBuilder builder) =>

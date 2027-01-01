@@ -19,7 +19,7 @@ public class DocumentTests(TestApp app)
     public async Task Demo_documents_are_split_by_heading()
     {
         var client = await PanelClient.RegisteredAsync(app);
-        foreach (var path in Directory.GetFiles(Path.Combine(AppContext.BaseDirectory, "mavi-raf")))
+        foreach (var path in Directory.GetFiles(Path.Combine(AppContext.BaseDirectory, "demo-veri", "mavi-raf")))
         {
             (await client.UploadAsync(Path.GetFileName(path), await File.ReadAllBytesAsync(path, Cancel)))
                 .EnsureSuccessStatusCode();

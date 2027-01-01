@@ -21,5 +21,10 @@ public class Document
     public DocumentStatus Status { get; set; } = DocumentStatus.Pending;
     public string? Error { get; set; }
     public int Attempts { get; set; }
+
+    // Which model produced the vectors of the chunks. Null until the document was processed.
+    public string? EmbeddingModel { get; set; }
+    public int? EmbeddingDimensions { get; set; }
+
     public DateTime CreatedAt { get; init; } = DateTime.UtcNow;
 }

@@ -23,6 +23,12 @@ services:
     environment:
       ConnectionStrings__Default: Host=db;Database=support_assistant;Username=support;Password=${POSTGRES_PASSWORD:-yerel-gelistirme-sifresi}
       Registration__Enabled: ${REGISTRATION_ENABLED:-true}
+      Demo__Enabled: ${DEMO_ENABLED:-true}
+      Embedding__Provider: ${EMBEDDING_PROVIDER:-Fake}
+      Embedding__BaseUrl: ${EMBEDDING_BASE_URL:-}
+      Embedding__Model: ${EMBEDDING_MODEL:-}
+      Embedding__Dimensions: ${EMBEDDING_DIMENSIONS:-0}
+      Embedding__ApiKey: ${EMBEDDING_API_KEY:-}
     ports:
       - "127.0.0.1:8080:8080"
     depends_on:

@@ -1,3 +1,6 @@
+using NpgsqlTypes;
+using Pgvector;
+
 namespace SupportAssistant.Data;
 
 /// <summary>A searchable piece of a document, with what is needed to cite it.</summary>
@@ -14,4 +17,10 @@ public class DocumentChunk
     public string? Heading { get; init; }
     public int? PageNumber { get; init; }
     public required string Text { get; init; }
+
+    // Null only for chunks from before embeddings existed; those documents are processed again.
+    public Vector? Embedding { get; init; }
+
+    // Filled by PostgreSQL, see AppDbContext.
+    public NpgsqlTsVector SearchVector { get; private set; } = null!;
 }

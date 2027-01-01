@@ -1,0 +1,33 @@
+# Local development setup. Ports are bound to localhost only, because the default password is public.
+services:
+  db:
+    image: pgvector/pgvector:1.0.0-pg18
+    environment:
+      POSTGRES_DB: support_assistant
+      POSTGRES_USER: support
+      POSTGRES_PASSWORD: ${POSTGRES_PASSWORD:-yerel-gelistirme-sifresi}
+    ports:
+      - "127.0.0.1:5432:5432"
+    volumes:
+      # PostgreSQL 18 images keep data in a versioned folder below this path, not in .../data.
+      - db-data:/var/lib/postgresql
+    healthcheck:
+      # -h forces TCP: during first-time setup the server only listens on the socket.
+      test: ["CMD-SHELL", "pg_isready -h 127.0.0.1 -U support -d support_assistant"]
+      interval: 3s
+      timeout: 3s
+      retries: 20
+
+  app:
+    build: .
+    environment:
+      ConnectionStrings__Default: Host=db;Database=support_assistant;Username=support;Password=${POSTGRES_PASSWORD:-yerel-gelistirme-sifresi}
+    ports:
+      - "127.0.0.1:8080:8080"
+    depends_on:
+      db:
+        condition: service_healthy
+    restart: unless-stopped
+
+volumes:
+  db-data:

@@ -1,0 +1,20 @@
+.env
+.env.*
+!.env.example
+raporlar/*
+!raporlar/.gitkeep
+# Yalnizca yerelde kalan calisma dosyalari
+/.githooks/
+/.cl*/
+/CL*.md
+/KURULUM.md
+/BASLANGIC-PROMPTU.md
+/docs/PLAN.md
+/docs/RAPOR-SABLONU.md
+bin/
+obj/
+.vs/
+.idea/
+*.user
+TestResults/
+.DS_Store

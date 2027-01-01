@@ -22,6 +22,7 @@ public class DemoSeeder(AppDbContext db, CurrentTenant currentTenant)
         }
 
         tenant.PublicId = PublicId;
+        tenant.BotName = "Mavi Raf Asistanı";
 
         var existing = await db.Documents.ToListAsync();
         var files = Directory.GetFiles(Path.Combine(AppContext.BaseDirectory, "demo-veri", "mavi-raf"))

@@ -23,8 +23,10 @@ public class BotAccessFilter(AppDbContext db, CurrentTenant currentTenant) : IEn
         }
 
         var origin = request.Headers.Origin.ToString();
-        // The app's own pages (demo and panel) may always use a bot.
-        var isOwnPage = origin == $"{request.Scheme}://{request.Host}";
+        // The app's own pages (demo and panel) may always use a bot. Browsers leave the header out
+        // when such a page only reads, but always send it with a request from another website.
+        var isOwnPage = origin == $"{request.Scheme}://{request.Host}"
+            || (origin == "" && HttpMethods.IsGet(request.Method));
         if (!isOwnPage && !tenant.AllowedOrigins.Contains(origin, StringComparer.OrdinalIgnoreCase))
         {
             return Results.Problem("Bu site botu kullanmaya izinli değil.", statusCode: 403);

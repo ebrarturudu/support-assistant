@@ -9,6 +9,9 @@ public class Tenant
     // Visible in the page source of the website, therefore separate from the internal id.
     public Guid PublicId { get; set; } = Guid.NewGuid();
 
+    public string BotName { get; set; } = "Destek Asistanı";
+    public string WelcomeMessage { get; set; } = "Merhaba! Size nasıl yardımcı olabilirim?";
+
     // Websites that may show the bot, for example "https://www.mavi-raf.example".
     public List<string> AllowedOrigins { get; set; } = [];
 

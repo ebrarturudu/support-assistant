@@ -1,4 +1,7 @@
 using Microsoft.AspNetCore.Mvc;
+using Microsoft.EntityFrameworkCore;
+using SupportAssistant.Accounts;
+using SupportAssistant.Data;
 using SupportAssistant.Llm;
 using SupportAssistant.Search;
 
@@ -14,6 +17,12 @@ public static class WidgetEndpoints
         var widget = app.MapGroup("/api/widget/{botId:guid}")
             .AddEndpointFilter<BotAccessFilter>()
             .AddEndpointFilter<LlmErrorFilter>();
+
+        widget.MapGet("/", async (AppDbContext db, CurrentTenant current, CancellationToken cancel) =>
+            Results.Ok(await db.Tenants
+                .Where(t => t.Id == current.Id)
+                .Select(t => new { t.BotName, t.WelcomeMessage })
+                .SingleAsync(cancel)));
 
         // Browsers ask with OPTIONS first, whether another website may send JSON. BotAccessFilter answers.
         widget.MapMethods("/chat", [HttpMethods.Options], () => Results.NoContent());

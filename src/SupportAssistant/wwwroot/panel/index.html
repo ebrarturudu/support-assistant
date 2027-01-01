@@ -1,0 +1,88 @@
+<!DOCTYPE html>
+<html lang="tr">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <link rel="icon" href="/favicon.svg" type="image/svg+xml">
+  <meta name="robots" content="noindex">
+  <title>İşletme paneli – Support Assistant</title>
+  <link rel="stylesheet" href="/panel/panel.css">
+  <script src="/panel/panel.js" defer></script>
+</head>
+<body>
+  <header>
+    <a class="logo" href="/">Support Assistant</a>
+    <div id="account" hidden>
+      <span id="email"></span>
+      <button type="button" id="logout" class="quiet">Çıkış yap</button>
+    </div>
+  </header>
+
+  <main id="auth" hidden>
+    <form id="login-form" class="card narrow">
+      <h1>Giriş yap</h1>
+      <label>E-posta <input type="email" name="email" autocomplete="username" required></label>
+      <label>Şifre <input type="password" name="password" autocomplete="current-password" required></label>
+      <p class="status" role="alert"></p>
+      <button>Giriş yap</button>
+      <p>Hesabınız yok mu? <button type="button" class="link" data-show="register-form">Hesap açın</button></p>
+    </form>
+
+    <form id="register-form" class="card narrow" hidden>
+      <h1>Hesap aç</h1>
+      <label>İşletme adı <input name="businessName" maxlength="100" autocomplete="organization" required></label>
+      <label>E-posta <input type="email" name="email" autocomplete="username" required></label>
+      <label>Şifre <input type="password" name="password" minlength="10" autocomplete="new-password" required>
+        <small>En az 10 karakter</small></label>
+      <p class="status" role="alert"></p>
+      <button>Hesap aç</button>
+      <p>Hesabınız var mı? <button type="button" class="link" data-show="login-form">Giriş yapın</button></p>
+    </form>
+  </main>
+
+  <main id="panel" hidden>
+    <h1>İşletme paneli</h1>
+
+    <section class="card" aria-labelledby="documents-title">
+      <h2 id="documents-title">Belgeler</h2>
+      <p>Bot yalnızca burada yüklü belgelere bakarak cevap verir. PDF, TXT veya MD; dosya başına en çok 5 MB.</p>
+      <form id="upload-form" class="row">
+        <input type="file" name="file" accept=".pdf,.txt,.md" aria-label="Belge seç" required>
+        <button>Yükle</button>
+      </form>
+      <p class="status" role="alert"></p>
+      <ul id="documents" class="list"></ul>
+    </section>
+
+    <section class="card" aria-labelledby="bot-title">
+      <h2 id="bot-title">Bot ayarları</h2>
+      <form id="bot-form">
+        <label>Bot adı <input name="botName" maxlength="60" required></label>
+        <label>Karşılama mesajı <textarea name="welcomeMessage" maxlength="300" rows="2" required></textarea></label>
+        <label>İzinli siteler <textarea name="allowedOrigins" rows="3" placeholder="https://www.siteniz.com"></textarea>
+          <small>Her satıra bir adres. Bot yalnızca bu sitelerde çalışır.</small></label>
+        <button>Kaydet</button>
+        <p class="status" role="status"></p>
+      </form>
+    </section>
+
+    <section class="card" aria-labelledby="embed-title">
+      <h2 id="embed-title">Sitenize ekleyin</h2>
+      <p>Bu satırı sitenizin HTML koduna, <code>&lt;/body&gt;</code> etiketinden önce yapıştırın. Önce sitenizin adresini izinli sitelere ekleyin.</p>
+      <pre id="embed-code" tabindex="0"></pre>
+      <button type="button" id="copy">Kodu kopyala</button>
+      <p class="status" role="status"></p>
+      <p>Botu bu sayfada sağ alttaki “Soru sor” düğmesiyle deneyebilirsiniz.</p>
+    </section>
+
+    <section class="card" aria-labelledby="questions-title">
+      <h2 id="questions-title">Son sorular</h2>
+      <div class="row">
+        <label class="check"><input type="checkbox" id="unanswered"> Yalnızca cevaplanamayanlar</label>
+        <button type="button" id="refresh" class="quiet">Yenile</button>
+      </div>
+      <ul id="questions" class="list"></ul>
+    </section>
+  </main>
+</body>
+</html>

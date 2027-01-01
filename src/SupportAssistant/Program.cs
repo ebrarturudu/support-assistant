@@ -7,6 +7,7 @@ using SupportAssistant.Documents;
 using SupportAssistant.Embeddings;
 using SupportAssistant.Limits;
 using SupportAssistant.Llm;
+using SupportAssistant.Panel;
 using SupportAssistant.Search;
 
 var builder = WebApplication.CreateBuilder(args);
@@ -44,6 +45,13 @@ using (var scope = app.Services.CreateScope())
 
 // First, because everything after it relies on the real address of the visitor.
 app.UseTrustedProxy();
+app.UseDefaultFiles();
+app.UseStaticFiles(new StaticFileOptions
+{
+    // Browsers keep the files but ask whether they changed, so an update of the widget
+    // reaches the websites of the businesses at once.
+    OnPrepareResponse = context => context.Context.Response.Headers.CacheControl = "no-cache"
+});
 app.UseRateLimiter();
 app.UseAuthentication();
 app.UseAuthorization();
@@ -53,5 +61,6 @@ app.MapAccountEndpoints();
 app.MapDocumentEndpoints();
 app.MapSearchEndpoints();
 app.MapWidgetEndpoints();
+app.MapPanelEndpoints();
 
 app.Run();

@@ -81,8 +81,13 @@ public class PanelClient(WebApplicationFactory<Program> app)
         }
 
         Assert.All(await client.WaitUntilProcessedAsync(), d => Assert.Equal("Ready", d.Status));
+        return await client.TenantIdAsync();
+    }
+
+    public async Task<Guid> TenantIdAsync()
+    {
         using var scope = app.Services.CreateScope();
         return await scope.ServiceProvider.GetRequiredService<AppDbContext>().Users
-            .Where(u => u.Email == client.Email).Select(u => u.TenantId).SingleAsync(Cancel);
+            .Where(u => u.Email == Email).Select(u => u.TenantId).SingleAsync(Cancel);
     }
 }

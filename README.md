@@ -2,7 +2,7 @@
 
 İşletme belgelerinden kaynak göstererek cevap veren, web sitelerine tek satır kodla eklenebilen RAG tabanlı müşteri destek botu.
 
-> Geliştirme aşamasında. Hesap açma, belge yükleme, hibrit arama ve kaynaklı cevap hazır (şimdilik yalnızca API). Widget ve yönetim ekranları henüz yok. Hedeflenen kapsam: [docs/SPEC.md](docs/SPEC.md)
+> Geliştirme aşamasında. Belge yükleme, hibrit arama, kaynaklı cevap, widget, demo sayfası ve işletme paneli çalışıyor. Ölçümlü değerlendirme ve yayın hazırlığı sürüyor. Kapsam: [docs/SPEC.md](docs/SPEC.md)
 
 **Teknolojiler:** ASP.NET Core (.NET 10), EF Core, PostgreSQL + pgvector, Docker, xUnit, GitHub Actions
 
@@ -14,9 +14,21 @@ Docker yeterlidir:
 docker compose up --build
 ```
 
-Ardından http://localhost:8080/health adresi `Healthy` döner. Veritabanına ulaşılamazsa aynı adres 503 döner.
+- http://localhost:8080 : hayali Mavi Raf mağazasının demo sayfası, üyeliksiz denenebilir
+- http://localhost:8080/panel/ : işletme paneli; hesap açma, belge yükleme, widget kodu
+- http://localhost:8080/health : `Healthy`, veritabanına ulaşılamazsa 503
 
 Yerel geliştirme için varsayılan değerler yeterlidir. Değiştirmek için `.env.example` dosyasını `.env` adıyla kopyalayın.
+
+## Siteye ekleme
+
+Panelde sitenin adresi "İzinli siteler" alanına eklenir, ardından verilen satır sayfaya yapıştırılır:
+
+```html
+<script src="https://ALAN-ADI/widget.js" data-bot="PUBLIC_BOT_ID" defer></script>
+```
+
+Widget, Shadow DOM sayesinde sitenin stillerinden etkilenmez. Cevaplar sayfaya yalnızca düz metin olarak yazılır, HTML olarak çalıştırılmaz.
 
 ## Geliştirme
 
@@ -33,7 +45,7 @@ Uygulama http://localhost:5080 adresinde açılır.
 dotnet test
 ```
 
-Testler geçici bir PostgreSQL konteyneri başlatır, ayrıca kurulum istemez.
+Testler geçici bir PostgreSQL konteyneri başlatır. Tarayıcı testleri için bilgisayarda Google Chrome kurulu olmalıdır.
 
 Yeni migration eklemek için:
 

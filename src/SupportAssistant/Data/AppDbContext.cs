@@ -33,6 +33,8 @@ public class AppDbContext(DbContextOptions<AppDbContext> options, CurrentTenant 
             tenant.Property(t => t.PublicId).HasDefaultValueSql("gen_random_uuid()");
             tenant.HasIndex(t => t.PublicId).IsUnique();
             tenant.Property(t => t.AllowedOrigins).HasDefaultValueSql("'{}'");
+            tenant.Property(t => t.BotName).HasMaxLength(60).HasDefaultValue("Destek Asistanı");
+            tenant.Property(t => t.WelcomeMessage).HasMaxLength(300).HasDefaultValue("Merhaba! Size nasıl yardımcı olabilirim?");
         });
 
         modelBuilder.Entity<DailyUsage>().HasKey(u => u.Day);

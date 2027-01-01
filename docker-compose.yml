@@ -20,7 +20,8 @@ services:
 
   app:
     build: .
-    environment:
+    image: support-assistant
+    environment: &app-environment
       ConnectionStrings__Default: Host=db;Database=support_assistant;Username=support;Password=${POSTGRES_PASSWORD:-yerel-gelistirme-sifresi}
       Registration__Enabled: ${REGISTRATION_ENABLED:-true}
       Demo__Enabled: ${DEMO_ENABLED:-true}
@@ -43,6 +44,21 @@ services:
       db:
         condition: service_healthy
     restart: unless-stopped
+
+  # Only runs on request: docker compose run --rm evaluation
+  evaluation:
+    profiles: [evaluation]
+    build: .
+    image: support-assistant
+    command: ["evaluate", "/degerlendirme"]
+    environment: *app-environment
+    volumes:
+      - ./degerlendirme:/degerlendirme
+    # The folder belongs to the user of the host, whom the restricted user of the image cannot write for.
+    user: root
+    depends_on:
+      db:
+        condition: service_healthy
 
 volumes:
   db-data:

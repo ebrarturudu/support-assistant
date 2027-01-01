@@ -2,7 +2,7 @@
 
 İşletme belgelerinden kaynak göstererek cevap veren, web sitelerine tek satır kodla eklenebilen RAG tabanlı müşteri destek botu.
 
-> Geliştirme aşamasında. Belge yükleme, hibrit arama, kaynaklı cevap, widget, demo sayfası ve işletme paneli çalışıyor. Ölçümlü değerlendirme ve yayın hazırlığı sürüyor. Kapsam: [docs/SPEC.md](docs/SPEC.md)
+> Geliştirme aşamasında. Belge yükleme, hibrit arama, kaynaklı cevap, widget, demo sayfası, işletme paneli ve değerlendirme aracı çalışıyor. Yayın hazırlığı sürüyor. Kapsam: [docs/SPEC.md](docs/SPEC.md)
 
 **Teknolojiler:** ASP.NET Core (.NET 10), EF Core, PostgreSQL + pgvector, Docker, xUnit, GitHub Actions
 
@@ -74,6 +74,16 @@ Varsayılan `Fake` embedding sağlayıcısı anahtarsız çalışır ama anlamı
 
 Varsayılan `Fake` sohbet sağlayıcısı cevap yazmaz, en iyi parçayı alıntılar. Gerçek bir model için `.env` içindeki `CHAT_*` değerleri doldurulur. Gerçek servislere giden çağrılar `DAILY_LLM_CALL_LIMIT` ile günlük olarak sınırlanır; bir soru genellikle iki çağrı kullanır.
 
+## Değerlendirme
+
+```
+docker compose run --rm --build evaluation
+```
+
+Komut, `degerlendirme/sorular.json` içindeki 30 soruyu geçici bir veritabanında sorar ve `degerlendirme/raporlar` klasörüne tarihli bir rapor yazar. Rapor üç arama yöntemini (vektör, metin, hibrit) Hit@1, Hit@5 ve MRR ile karşılaştırır, ayrıca doğru "bulamadım" ve beklenen bilgi oranını verir.
+
+Sahte sağlayıcıyla üretilen raporların adı `-fake` ile biter ve içinde uyarı bulunur; bu sayılar gerçek bir modelin başarısını göstermez. Gerçek bir model ayarlıysa komut önce yaklaşık çağrı sayısını yazar ve açık onay olmadan başlamaz.
+
 ## Klasörler
 
 | Klasör | İçerik |
@@ -81,6 +91,6 @@ Varsayılan `Fake` sohbet sağlayıcısı cevap yazmaz, en iyi parçayı alınt�
 | `src/SupportAssistant` | Web uygulaması |
 | `tests/SupportAssistant.Tests` | Testler |
 | `demo-veri/mavi-raf` | Örnek belgeler |
-| `degerlendirme` | Değerlendirme soruları |
+| `degerlendirme` | Değerlendirme soruları ve raporları |
 
 Demo verisindeki "Mavi Raf" mağazası hayalidir.

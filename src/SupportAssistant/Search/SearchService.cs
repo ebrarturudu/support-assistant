@@ -23,7 +23,7 @@ public record SearchResult(
 /// <summary>Finds the chunks of the current tenant that fit a question best.</summary>
 public partial class SearchService(AppDbContext db, IEmbeddingProvider embeddings)
 {
-    // Equal scores are ordered by document and position, so the same question always gives the same answer.
+    // Equal scores are ordered by file name and position, so the same documents always give the same answer.
     // Each method delivers more candidates than needed, so that the fusion has something to compare.
     private const int CandidateCount = 20;
 
@@ -68,7 +68,8 @@ public partial class SearchService(AppDbContext db, IEmbeddingProvider embedding
         return await db.Chunks
             .Where(c => c.Document!.EmbeddingModel == embeddings.Model
                 && c.Document.EmbeddingDimensions == embeddings.Dimensions)
-            .OrderBy(c => c.Embedding!.CosineDistance(vector)).ThenBy(c => c.DocumentId).ThenBy(c => c.Position)
+            .OrderBy(c => c.Embedding!.CosineDistance(vector))
+            .ThenBy(c => c.Document!.FileName).ThenBy(c => c.DocumentId).ThenBy(c => c.Position)
             .Select(c => c.Id)
             .Take(CandidateCount)
             .ToListAsync(cancel);
@@ -84,7 +85,8 @@ public partial class SearchService(AppDbContext db, IEmbeddingProvider embedding
 
         return await db.Chunks
             .Where(c => c.SearchVector.Matches(EF.Functions.ToTsQuery("turkish", query)))
-            .OrderByDescending(c => c.SearchVector.Rank(EF.Functions.ToTsQuery("turkish", query))).ThenBy(c => c.DocumentId).ThenBy(c => c.Position)
+            .OrderByDescending(c => c.SearchVector.Rank(EF.Functions.ToTsQuery("turkish", query)))
+            .ThenBy(c => c.Document!.FileName).ThenBy(c => c.DocumentId).ThenBy(c => c.Position)
             .Select(c => c.Id)
             .Take(CandidateCount)
             .ToListAsync(cancel);

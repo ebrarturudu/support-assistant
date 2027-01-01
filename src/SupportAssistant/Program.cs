@@ -1,31 +1,28 @@
 using Microsoft.EntityFrameworkCore;
+using SupportAssistant;
 using SupportAssistant.Accounts;
 using SupportAssistant.Chat;
 using SupportAssistant.Data;
 using SupportAssistant.Demo;
 using SupportAssistant.Documents;
-using SupportAssistant.Embeddings;
+using SupportAssistant.Evaluation;
 using SupportAssistant.Limits;
-using SupportAssistant.Llm;
 using SupportAssistant.Panel;
 using SupportAssistant.Search;
+
+if (args is ["evaluate", _, ..])
+{
+    return await EvaluationCommand.RunAsync(args, Console.Out);
+}
 
 var builder = WebApplication.CreateBuilder(args);
 
 var connectionString = builder.Configuration.GetConnectionString("Default")
     ?? throw new InvalidOperationException("Connection string 'ConnectionStrings:Default' is not configured.");
 
-builder.Services.AddDbContext<AppDbContext>(options =>
-    options.UseNpgsql(connectionString, npgsql => npgsql.UseVector()));
 builder.Services.AddAccounts();
-builder.Services.AddScoped<LlmQuota>();
-builder.Services.AddTransient<LlmQuotaHandler>();
-builder.Services.AddEmbeddings(builder.Configuration);
-builder.Services.AddChat(builder.Configuration);
+builder.Services.AddAssistant(builder.Configuration, connectionString);
 builder.Services.AddRateLimits(builder.Configuration);
-builder.Services.AddScoped<SearchService>();
-builder.Services.AddScoped<DemoSeeder>();
-builder.Services.AddHostedService<DocumentProcessor>();
 
 // Checks the database as well: the app cannot do anything useful without it.
 builder.Services.AddHealthChecks().AddDbContextCheck<AppDbContext>();
@@ -64,3 +61,4 @@ app.MapWidgetEndpoints();
 app.MapPanelEndpoints();
 
 app.Run();
+return 0;

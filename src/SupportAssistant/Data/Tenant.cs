@@ -5,5 +5,12 @@ public class Tenant
 {
     public Guid Id { get; init; } = Guid.CreateVersion7();
     public required string Name { get; set; }
+
+    // Visible in the page source of the website, therefore separate from the internal id.
+    public Guid PublicId { get; set; } = Guid.NewGuid();
+
+    // Websites that may show the bot, for example "https://www.mavi-raf.example".
+    public List<string> AllowedOrigins { get; set; } = [];
+
     public DateTime CreatedAt { get; init; } = DateTime.UtcNow;
 }

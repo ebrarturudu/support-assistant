@@ -11,6 +11,8 @@ public class AppDbContext(DbContextOptions<AppDbContext> options, CurrentTenant 
     public DbSet<Tenant> Tenants => Set<Tenant>();
     public DbSet<Document> Documents => Set<Document>();
     public DbSet<DocumentChunk> Chunks => Set<DocumentChunk>();
+    public DbSet<ChatTurn> ChatTurns => Set<ChatTurn>();
+    public DbSet<DailyUsage> DailyUsage => Set<DailyUsage>();
 
     // Keys that encrypt the login cookie. Without them every redeploy would log everyone out.
     public DbSet<DataProtectionKey> DataProtectionKeys => Set<DataProtectionKey>();
@@ -24,7 +26,16 @@ public class AppDbContext(DbContextOptions<AppDbContext> options, CurrentTenant 
         // Declared in the model so that the migration enables pgvector on every new database.
         modelBuilder.HasPostgresExtension("vector");
 
-        modelBuilder.Entity<Tenant>().Property(t => t.Name).HasMaxLength(100);
+        modelBuilder.Entity<Tenant>(tenant =>
+        {
+            tenant.Property(t => t.Name).HasMaxLength(100);
+            // The defaults are for tenants from before these columns existed.
+            tenant.Property(t => t.PublicId).HasDefaultValueSql("gen_random_uuid()");
+            tenant.HasIndex(t => t.PublicId).IsUnique();
+            tenant.Property(t => t.AllowedOrigins).HasDefaultValueSql("'{}'");
+        });
+
+        modelBuilder.Entity<DailyUsage>().HasKey(u => u.Day);
 
         // Tenant filters live here, not in each query, so a forgotten Where cannot leak data.
         // Without a logged-in tenant TenantId is null and nothing matches.
@@ -54,6 +65,14 @@ public class AppDbContext(DbContextOptions<AppDbContext> options, CurrentTenant 
 
             // No fixed size, because it depends on the configured embedding model.
             chunk.Property(c => c.Embedding).HasColumnType("vector");
+        });
+
+        modelBuilder.Entity<ChatTurn>(turn =>
+        {
+            turn.HasQueryFilter(t => t.TenantId == TenantId);
+            turn.HasOne<Tenant>().WithMany().HasForeignKey(t => t.TenantId);
+            turn.HasIndex(t => new { t.ConversationId, t.CreatedAt });
+            turn.HasIndex(t => new { t.TenantId, t.CreatedAt });
         });
     }
 }

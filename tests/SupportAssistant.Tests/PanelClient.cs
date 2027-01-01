@@ -1,6 +1,10 @@
 using System.Net.Http.Json;
+using System.Text;
 using System.Text.Json;
 using Microsoft.AspNetCore.Mvc.Testing;
+using Microsoft.EntityFrameworkCore;
+using Microsoft.Extensions.DependencyInjection;
+using SupportAssistant.Data;
 
 namespace SupportAssistant.Tests;
 
@@ -65,5 +69,20 @@ public class PanelClient(WebApplicationFactory<Program> app)
     {
         (await UploadAsync(fileName, content)).EnsureSuccessStatusCode();
         return Assert.Single(await WaitUntilProcessedAsync());
+    }
+
+    /// <summary>Registers a new tenant, loads the documents and returns the tenant id.</summary>
+    public static async Task<Guid> TenantWithAsync(TestApp app, params (string FileName, string Text)[] files)
+    {
+        var client = await RegisteredAsync(app);
+        foreach (var (fileName, text) in files)
+        {
+            (await client.UploadAsync(fileName, Encoding.UTF8.GetBytes(text))).EnsureSuccessStatusCode();
+        }
+
+        Assert.All(await client.WaitUntilProcessedAsync(), d => Assert.Equal("Ready", d.Status));
+        using var scope = app.Services.CreateScope();
+        return await scope.ServiceProvider.GetRequiredService<AppDbContext>().Users
+            .Where(u => u.Email == client.Email).Select(u => u.TenantId).SingleAsync(Cancel);
     }
 }

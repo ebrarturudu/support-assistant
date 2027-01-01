@@ -1,3 +1,5 @@
+using SupportAssistant.Llm;
+
 namespace SupportAssistant.Search;
 
 public static class SearchEndpoints
@@ -15,6 +17,6 @@ public static class SearchEndpoints
             }
 
             return Results.Ok(await search.SearchAsync(q, mode ?? SearchMode.Hybrid, 5, cancel));
-        }).RequireAuthorization();
+        }).RequireAuthorization().AddEndpointFilter<LlmErrorFilter>();
     }
 }

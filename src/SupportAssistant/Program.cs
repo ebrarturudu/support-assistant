@@ -1,9 +1,12 @@
 using Microsoft.EntityFrameworkCore;
 using SupportAssistant.Accounts;
+using SupportAssistant.Chat;
 using SupportAssistant.Data;
 using SupportAssistant.Demo;
 using SupportAssistant.Documents;
 using SupportAssistant.Embeddings;
+using SupportAssistant.Limits;
+using SupportAssistant.Llm;
 using SupportAssistant.Search;
 
 var builder = WebApplication.CreateBuilder(args);
@@ -14,7 +17,11 @@ var connectionString = builder.Configuration.GetConnectionString("Default")
 builder.Services.AddDbContext<AppDbContext>(options =>
     options.UseNpgsql(connectionString, npgsql => npgsql.UseVector()));
 builder.Services.AddAccounts();
+builder.Services.AddScoped<LlmQuota>();
+builder.Services.AddTransient<LlmQuotaHandler>();
 builder.Services.AddEmbeddings(builder.Configuration);
+builder.Services.AddChat(builder.Configuration);
+builder.Services.AddRateLimits(builder.Configuration);
 builder.Services.AddScoped<SearchService>();
 builder.Services.AddScoped<DemoSeeder>();
 builder.Services.AddHostedService<DocumentProcessor>();
@@ -35,6 +42,9 @@ using (var scope = app.Services.CreateScope())
     }
 }
 
+// First, because everything after it relies on the real address of the visitor.
+app.UseTrustedProxy();
+app.UseRateLimiter();
 app.UseAuthentication();
 app.UseAuthorization();
 
@@ -42,5 +52,6 @@ app.MapHealthChecks("/health");
 app.MapAccountEndpoints();
 app.MapDocumentEndpoints();
 app.MapSearchEndpoints();
+app.MapWidgetEndpoints();
 
 app.Run();

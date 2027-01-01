@@ -12,8 +12,9 @@ public partial class FakeEmbeddingProvider : IEmbeddingProvider
 {
     private static readonly CultureInfo Turkish = CultureInfo.GetCultureInfo("tr-TR");
 
-    public string Model => "fake-v1";
-    public int Dimensions => 512;
+    public string Model => "fake-v2";
+    // Large enough that unrelated words rarely share a position and look similar.
+    public int Dimensions => 2048;
 
     public Task<IReadOnlyList<float[]>> EmbedAsync(IReadOnlyList<string> texts, CancellationToken cancel) =>
         Task.FromResult<IReadOnlyList<float[]>>(texts.Select(Embed).ToList());

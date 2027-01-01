@@ -1,4 +1,5 @@
 using Microsoft.Extensions.Options;
+using SupportAssistant.Llm;
 
 namespace SupportAssistant.Embeddings;
 
@@ -28,12 +29,12 @@ public class OpenAiCompatibleEmbeddingProvider(HttpClient http, IOptions<Embeddi
             var items = body?.Data.OrderBy(d => d.Index).ToList() ?? [];
             if (!items.Select(i => i.Index).SequenceEqual(Enumerable.Range(0, batch.Length)))
             {
-                throw new InvalidOperationException("The embedding service did not return one vector per text.");
+                throw new LlmResponseException("The embedding service did not return one vector per text.");
             }
 
             if (items.Find(i => i.Embedding.Length != Dimensions) is { } wrong)
             {
-                throw new InvalidOperationException(
+                throw new LlmResponseException(
                     $"The embedding service returned {wrong.Embedding.Length} dimensions, but Embedding:Dimensions is {Dimensions}.");
             }
 

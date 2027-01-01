@@ -5,6 +5,7 @@ using Microsoft.Extensions.Configuration;
 using Microsoft.Extensions.DependencyInjection;
 using Microsoft.Extensions.Options;
 using SupportAssistant.Embeddings;
+using SupportAssistant.Llm;
 
 namespace SupportAssistant.Tests;
 
@@ -55,8 +56,8 @@ public class EmbeddingProviderTests
         var missing = Create(_ => Task.FromResult<object>(new { data = Array.Empty<object>() }));
 
         Assert.Contains("1 dimensions",
-            (await Assert.ThrowsAsync<InvalidOperationException>(() => wrongSize.EmbedAsync(["a"], Cancel))).Message);
-        await Assert.ThrowsAsync<InvalidOperationException>(() => missing.EmbedAsync(["a"], Cancel));
+            (await Assert.ThrowsAsync<LlmResponseException>(() => wrongSize.EmbedAsync(["a"], Cancel))).Message);
+        await Assert.ThrowsAsync<LlmResponseException>(() => missing.EmbedAsync(["a"], Cancel));
     }
 
     [Theory]

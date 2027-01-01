@@ -1,4 +1,4 @@
-using System.Net.Http.Headers;
+using SupportAssistant.Llm;
 
 namespace SupportAssistant.Embeddings;
 
@@ -37,15 +37,7 @@ public static class EmbeddingSetup
         }
 
         services.Configure<EmbeddingOptions>(section);
-        services.AddHttpClient<IEmbeddingProvider, OpenAiCompatibleEmbeddingProvider>(http =>
-        {
-            // Without the final slash, HttpClient would drop the last part of the address (usually "v1").
-            http.BaseAddress = new Uri(options.BaseUrl.TrimEnd('/') + "/");
-            http.Timeout = TimeSpan.FromSeconds(30);
-            if (options.ApiKey != "")
-            {
-                http.DefaultRequestHeaders.Authorization = new AuthenticationHeaderValue("Bearer", options.ApiKey);
-            }
-        });
+        services.AddLlmHttpClient<IEmbeddingProvider, OpenAiCompatibleEmbeddingProvider>(
+            options.BaseUrl, options.ApiKey, TimeSpan.FromSeconds(30));
     }
 }

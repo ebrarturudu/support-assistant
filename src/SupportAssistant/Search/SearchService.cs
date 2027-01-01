@@ -15,8 +15,10 @@ public enum SearchMode
     Text
 }
 
+/// <param name="Similarity">Cosine similarity to the question. Null if it was not compared by vector.</param>
 public record SearchResult(
-    Guid ChunkId, Guid DocumentId, string DocumentName, string? Heading, int? PageNumber, string Text, double Score);
+    Guid ChunkId, Guid DocumentId, string DocumentName, string? Heading, int? PageNumber, string Text,
+    double Score, double? Similarity);
 
 /// <summary>Finds the chunks of the current tenant that fit a question best.</summary>
 public partial class SearchService(AppDbContext db, IEmbeddingProvider embeddings)
@@ -31,9 +33,11 @@ public partial class SearchService(AppDbContext db, IEmbeddingProvider embedding
         string question, SearchMode mode, int count, CancellationToken cancel)
     {
         var rankings = new List<IReadOnlyList<Guid>>();
+        Vector? vector = null;
         if (mode is SearchMode.Vector or SearchMode.Hybrid)
         {
-            rankings.Add(await VectorSearchAsync(question, cancel));
+            vector = new Vector((await embeddings.EmbedAsync([question], cancel))[0]);
+            rankings.Add(await VectorSearchAsync(vector, cancel));
         }
 
         if (mode is SearchMode.Text or SearchMode.Hybrid)
@@ -45,17 +49,20 @@ public partial class SearchService(AppDbContext db, IEmbeddingProvider embedding
         var ids = best.Select(b => b.Id).ToList();
         var results = await db.Chunks
             .Where(c => ids.Contains(c.Id))
-            .Select(c => new SearchResult(c.Id, c.DocumentId, c.Document!.FileName, c.Heading, c.PageNumber, c.Text, 0))
+            .Select(c => new SearchResult(c.Id, c.DocumentId, c.Document!.FileName, c.Heading, c.PageNumber, c.Text, 0,
+                vector != null
+                    && c.Document.EmbeddingModel == embeddings.Model
+                    && c.Document.EmbeddingDimensions == embeddings.Dimensions
+                    ? 1 - c.Embedding!.CosineDistance(vector)
+                    : null))
             .ToDictionaryAsync(r => r.ChunkId, cancel);
 
         // A chunk can be missing here if its document was deleted in the meantime.
         return best.Where(b => results.ContainsKey(b.Id)).Select(b => results[b.Id] with { Score = b.Score }).ToList();
     }
 
-    private async Task<List<Guid>> VectorSearchAsync(string question, CancellationToken cancel)
+    private async Task<List<Guid>> VectorSearchAsync(Vector vector, CancellationToken cancel)
     {
-        var vector = new Vector((await embeddings.EmbedAsync([question], cancel))[0]);
-
         // Compares with every chunk of the tenant. With at most 100 documents this is quick and exact,
         // while an approximate index (HNSW) could miss results once the tenant filter is applied.
         return await db.Chunks

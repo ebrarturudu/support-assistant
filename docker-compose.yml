@@ -29,6 +29,14 @@ services:
       Embedding__Model: ${EMBEDDING_MODEL:-}
       Embedding__Dimensions: ${EMBEDDING_DIMENSIONS:-0}
       Embedding__ApiKey: ${EMBEDDING_API_KEY:-}
+      Chat__Provider: ${CHAT_PROVIDER:-Fake}
+      Chat__BaseUrl: ${CHAT_BASE_URL:-}
+      Chat__Model: ${CHAT_MODEL:-}
+      Chat__ApiKey: ${CHAT_API_KEY:-}
+      Chat__MaxOutputTokens: ${CHAT_MAX_OUTPUT_TOKENS:-500}
+      Chat__MaxTokensParameter: ${CHAT_MAX_TOKENS_PARAMETER:-max_completion_tokens}
+      Chat__MinSimilarity: ${CHAT_MIN_SIMILARITY:-0.15}
+      Llm__DailyCallLimit: ${DAILY_LLM_CALL_LIMIT:-200}
     ports:
       - "127.0.0.1:8080:8080"
     depends_on:

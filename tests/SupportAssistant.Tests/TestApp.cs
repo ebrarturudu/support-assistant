@@ -1,7 +1,11 @@
+using System.Net;
+using Microsoft.AspNetCore.Builder;
 using Microsoft.AspNetCore.Hosting;
 using Microsoft.AspNetCore.Mvc.Testing;
+using Microsoft.AspNetCore.TestHost;
 using Microsoft.Extensions.DependencyInjection;
 using SupportAssistant.Accounts;
+using SupportAssistant.Documents;
 using Testcontainers.PostgreSql;
 
 [assembly: AssemblyFixture(typeof(SupportAssistant.Tests.TestApp))]
@@ -14,6 +18,8 @@ namespace SupportAssistant.Tests;
 /// </summary>
 public sealed class TestApp : WebApplicationFactory<Program>, IAsyncLifetime
 {
+    public const string IpHeader = "X-Test-Ip";
+
     // Same image as docker-compose.yml, so tests see the same database behaviour.
     public PostgreSqlContainer Database { get; } = new PostgreSqlBuilder("pgvector/pgvector:1.0.0-pg18").Build();
 
@@ -32,12 +38,57 @@ public sealed class TestApp : WebApplicationFactory<Program>, IAsyncLifetime
         return scope;
     }
 
-    protected override void ConfigureWebHost(IWebHostBuilder builder) =>
+    /// <summary>The same app and database with other settings.</summary>
+    public WebApplicationFactory<Program> With(
+        Dictionary<string, string> settings, Action<IServiceCollection>? configure = null) =>
+        WithWebHostBuilder(builder =>
+        {
+            foreach (var (key, value) in settings)
+            {
+                builder.UseSetting(key, value);
+            }
+
+            builder.ConfigureTestServices(services =>
+            {
+                // This app already runs the worker, and it is built to be the only one on a database.
+                services.Remove(services.Single(s => s.ImplementationType == typeof(DocumentProcessor)));
+                configure?.Invoke(services);
+            });
+        });
+
+    protected override void ConfigureWebHost(IWebHostBuilder builder)
+    {
         builder.UseSetting("ConnectionStrings:Default", Database.GetConnectionString());
+        // All tests share one address, so the normal limits would stop them. LimitTests sets its own.
+        foreach (var limit in new[] { "ChatPerIp", "ChatPerBot", "AccountPerIp" })
+        {
+            builder.UseSetting($"RateLimits:{limit}", "100000");
+        }
+
+        builder.ConfigureTestServices(services => services.AddSingleton<IStartupFilter, TestIpFilter>());
+    }
 
     public override async ValueTask DisposeAsync()
     {
         await base.DisposeAsync();
         await Database.DisposeAsync();
+    }
+
+    /// <summary>The test server has no real connections, so tests name the address of the sender in a header.</summary>
+    private class TestIpFilter : IStartupFilter
+    {
+        public Action<IApplicationBuilder> Configure(Action<IApplicationBuilder> next) => app =>
+        {
+            app.Use((context, nextMiddleware) =>
+            {
+                if (IPAddress.TryParse(context.Request.Headers[IpHeader], out var ip))
+                {
+                    context.Connection.RemoteIpAddress = ip;
+                }
+
+                return nextMiddleware(context);
+            });
+            next(app);
+        };
     }
 }

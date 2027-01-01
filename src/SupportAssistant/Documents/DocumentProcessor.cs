@@ -2,6 +2,7 @@ using Microsoft.EntityFrameworkCore;
 using Pgvector;
 using SupportAssistant.Data;
 using SupportAssistant.Embeddings;
+using SupportAssistant.Llm;
 
 namespace SupportAssistant.Documents;
 
@@ -15,6 +16,7 @@ public class DocumentProcessor(IServiceScopeFactory scopeFactory, ILogger<Docume
     public const int MaxAttempts = 3;
     private static readonly TimeSpan PollInterval = TimeSpan.FromSeconds(1);
     private static readonly TimeSpan PauseAfterError = TimeSpan.FromSeconds(15);
+    private static readonly TimeSpan PauseAfterQuota = TimeSpan.FromMinutes(5);
 
     protected override async Task ExecuteAsync(CancellationToken stoppingToken)
     {
@@ -27,6 +29,11 @@ public class DocumentProcessor(IServiceScopeFactory scopeFactory, ILogger<Docume
                 {
                     continue;
                 }
+            }
+            catch (LlmQuotaExceededException)
+            {
+                logger.LogWarning("Document processing waits, because the daily limit of LLM calls is used up");
+                pause = PauseAfterQuota;
             }
             catch (Exception e) when (!stoppingToken.IsCancellationRequested)
             {
@@ -112,7 +119,19 @@ public class DocumentProcessor(IServiceScopeFactory scopeFactory, ILogger<Docume
         }
 
         // The heading often holds the word that people ask for, so it is embedded with the text.
-        var vectors = await embeddings.EmbedAsync(chunks.Select(c => $"{c.Heading}\n{c.Text}".Trim()).ToList(), cancel);
+        IReadOnlyList<float[]> vectors;
+        try
+        {
+            vectors = await embeddings.EmbedAsync(chunks.Select(c => $"{c.Heading}\n{c.Text}".Trim()).ToList(), cancel);
+        }
+        catch (LlmQuotaExceededException)
+        {
+            // Not the fault of the document, so this does not count as an attempt.
+            document.Status = DocumentStatus.Pending;
+            document.Attempts--;
+            await db.SaveChangesAsync(cancel);
+            throw;
+        }
 
         // One transaction: searches see either the old or the new chunks, never a mix.
         await using var transaction = await db.Database.BeginTransactionAsync(cancel);

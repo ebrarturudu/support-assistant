@@ -9,14 +9,19 @@ public class DemoSeeder(AppDbContext db, CurrentTenant currentTenant)
 {
     // Fixed, so that the demo page can refer to it.
     public static readonly Guid TenantId = Guid.Parse("00000000-0000-7000-8000-000000000001");
+    public static readonly Guid PublicId = Guid.Parse("00000000-0000-4000-8000-000000000001");
 
     public async Task SeedAsync()
     {
         currentTenant.Use(TenantId);
-        if (!await db.Tenants.AnyAsync(t => t.Id == TenantId))
+        var tenant = await db.Tenants.SingleOrDefaultAsync(t => t.Id == TenantId);
+        if (tenant is null)
         {
-            db.Tenants.Add(new Tenant { Id = TenantId, Name = "Mavi Raf" });
+            tenant = new Tenant { Id = TenantId, Name = "Mavi Raf" };
+            db.Tenants.Add(tenant);
         }
+
+        tenant.PublicId = PublicId;
 
         var existing = await db.Documents.ToListAsync();
         var files = Directory.GetFiles(Path.Combine(AppContext.BaseDirectory, "demo-veri", "mavi-raf"))

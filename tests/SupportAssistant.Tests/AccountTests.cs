@@ -1,9 +1,5 @@
 using System.Net;
 using System.Net.Http.Json;
-using Microsoft.AspNetCore.Hosting;
-using Microsoft.AspNetCore.TestHost;
-using Microsoft.Extensions.DependencyInjection;
-using SupportAssistant.Documents;
 
 namespace SupportAssistant.Tests;
 
@@ -59,13 +55,7 @@ public class AccountTests(TestApp app)
     [Fact]
     public async Task Registration_can_be_turned_off()
     {
-        await using var closedApp = app.WithWebHostBuilder(builder =>
-        {
-            builder.UseSetting("Registration:Enabled", "false");
-            // The shared app already runs the worker, and it is built to be the only one on a database.
-            builder.ConfigureTestServices(services => services.Remove(
-                services.Single(s => s.ImplementationType == typeof(DocumentProcessor))));
-        });
+        await using var closedApp = app.With(new() { ["Registration:Enabled"] = "false" });
         var client = new PanelClient(closedApp);
 
         Assert.Equal(HttpStatusCode.Forbidden, (await client.RegisterAsync(client.Email)).StatusCode);

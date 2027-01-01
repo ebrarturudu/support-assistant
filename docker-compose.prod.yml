@@ -1,0 +1,87 @@
+# Production setup: docker compose -f docker-compose.prod.yml up --build --detach
+# Needs a .env file, see docs/YAYINLAMA.md.
+name: support-assistant-prod
+
+services:
+  caddy:
+    image: caddy:2-alpine
+    environment:
+      DOMAIN: ${DOMAIN:?DOMAIN .env dosyasinda ayarlanmali}
+    ports:
+      - "80:80"
+      - "443:443"
+    volumes:
+      - ./Caddyfile:/etc/caddy/Caddyfile:ro
+      # Holds the HTTPS certificates. Without it every restart would request new ones.
+      - caddy-data:/data
+    networks: [front]
+    depends_on: [app]
+    restart: unless-stopped
+    logging: &logging
+      options: { max-size: 10m, max-file: "3" }
+
+  app:
+    build: .
+    image: support-assistant
+    environment: &app-environment
+      ConnectionStrings__Default: Host=db;Database=support_assistant;Username=support;Password=${POSTGRES_PASSWORD:?POSTGRES_PASSWORD .env dosyasinda ayarlanmali}
+      # Only Caddy is in this network, so the real address of a visitor is only accepted from it.
+      Proxy__TrustedNetwork: 172.30.0.0/24
+      AllowedHosts: ${DOMAIN}
+      # Closed unless opened on purpose: every account can cause costs.
+      Registration__Enabled: ${REGISTRATION_ENABLED:-false}
+      Demo__Enabled: ${DEMO_ENABLED:-true}
+      Embedding__Provider: ${EMBEDDING_PROVIDER:-Fake}
+      Embedding__BaseUrl: ${EMBEDDING_BASE_URL:-}
+      Embedding__Model: ${EMBEDDING_MODEL:-}
+      Embedding__Dimensions: ${EMBEDDING_DIMENSIONS:-0}
+      Embedding__ApiKey: ${EMBEDDING_API_KEY:-}
+      Chat__Provider: ${CHAT_PROVIDER:-Fake}
+      Chat__BaseUrl: ${CHAT_BASE_URL:-}
+      Chat__Model: ${CHAT_MODEL:-}
+      Chat__ApiKey: ${CHAT_API_KEY:-}
+      Chat__MaxOutputTokens: ${CHAT_MAX_OUTPUT_TOKENS:-500}
+      Chat__MaxTokensParameter: ${CHAT_MAX_TOKENS_PARAMETER:-max_completion_tokens}
+      Chat__MinSimilarity: ${CHAT_MIN_SIMILARITY:-0.15}
+      Llm__DailyCallLimit: ${DAILY_LLM_CALL_LIMIT:-200}
+    networks: [front, back]
+    read_only: true
+    # Uploads above 64 KB are buffered in /tmp while they arrive.
+    tmpfs: [/tmp]
+    cap_drop: [ALL]
+    security_opt: [no-new-privileges:true]
+    mem_limit: 768m
+    depends_on:
+      db:
+        condition: service_healthy
+    restart: unless-stopped
+    logging: *logging
+
+  db:
+    image: pgvector/pgvector:1.0.0-pg18
+    environment:
+      POSTGRES_DB: support_assistant
+      POSTGRES_USER: support
+      POSTGRES_PASSWORD: ${POSTGRES_PASSWORD}
+    # No ports: only the app can reach the database.
+    networks: [back]
+    volumes:
+      - db-data:/var/lib/postgresql
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -h 127.0.0.1 -U support -d support_assistant"]
+      interval: 5s
+      timeout: 3s
+      retries: 20
+    restart: unless-stopped
+    logging: *logging
+
+networks:
+  front:
+    ipam:
+      config:
+        - subnet: 172.30.0.0/24
+  back:
+
+volumes:
+  caddy-data:
+  db-data:

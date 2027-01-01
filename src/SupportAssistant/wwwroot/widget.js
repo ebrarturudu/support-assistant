@@ -115,7 +115,7 @@
     form.append(input, send);
 
     const notice = element("p", "notice",
-      "Cevapları yapay zekâ hazırlar, hatalı olabilir. Sorularınız kaydedilir; kişisel bilgi yazmayın.");
+      "Cevapları yapay zekâ hazırlar, hatalı olabilir. Sorularınız 30 gün saklanır; kişisel bilgi yazmayın.");
 
     panel.append(header, messages, form, notice);
     root.append(panel, launcher);

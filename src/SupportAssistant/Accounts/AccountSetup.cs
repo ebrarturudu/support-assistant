@@ -47,6 +47,11 @@ public static class AccountSetup
             };
         });
         services.AddAuthorization();
-        services.AddAntiforgery(options => options.HeaderName = CsrfFilter.HeaderName);
+        services.AddAntiforgery(options =>
+        {
+            options.HeaderName = CsrfFilter.HeaderName;
+            // The library leaves this cookie without the Secure flag unless told otherwise.
+            options.Cookie.SecurePolicy = CookieSecurePolicy.SameAsRequest;
+        });
     }
 }

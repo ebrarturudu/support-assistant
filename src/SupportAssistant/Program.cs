@@ -23,6 +23,8 @@ var connectionString = builder.Configuration.GetConnectionString("Default")
 builder.Services.AddAccounts();
 builder.Services.AddAssistant(builder.Configuration, connectionString);
 builder.Services.AddRateLimits(builder.Configuration);
+builder.Services.AddHostedService<ChatCleanup>();
+builder.WebHost.ConfigureKestrel(options => options.AddServerHeader = false);
 
 // Checks the database as well: the app cannot do anything useful without it.
 builder.Services.AddHealthChecks().AddDbContextCheck<AppDbContext>();
@@ -42,6 +44,12 @@ using (var scope = app.Services.CreateScope())
 
 // First, because everything after it relies on the real address of the visitor.
 app.UseTrustedProxy();
+if (!app.Environment.IsDevelopment())
+{
+    app.UseHsts();
+}
+
+app.UseSecurityHeaders();
 app.UseDefaultFiles();
 app.UseStaticFiles(new StaticFileOptions
 {

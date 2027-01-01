@@ -2,9 +2,28 @@
 
 İşletme belgelerinden kaynak göstererek cevap veren, web sitelerine tek satır kodla eklenebilen RAG tabanlı müşteri destek botu.
 
-> Geliştirme aşamasında. Belge yükleme, hibrit arama, kaynaklı cevap, widget, demo sayfası, işletme paneli ve değerlendirme aracı çalışıyor. Yayın hazırlığı sürüyor. Kapsam: [docs/SPEC.md](docs/SPEC.md)
-
 **Teknolojiler:** ASP.NET Core (.NET 10), EF Core, PostgreSQL + pgvector, Docker, xUnit, GitHub Actions
+
+![Demo sayfasında kaynaklı cevap](docs/ekran/demo.png)
+
+Ekran görüntüsündeki cevap sahte (`Fake`) sağlayıcıyla üretildi: belgedeki en uygun parçanın alıntısıdır.
+
+## Mimari
+
+```mermaid
+flowchart LR
+    Z[Ziyaretçi<br>widget.js] -->|soru| S[Sınırlar ve<br>izinli site denetimi]
+    S --> C[Sohbet]
+    C --> A[Hibrit arama]
+    A --> DB[(PostgreSQL<br>pgvector + tam metin)]
+    C -->|soru + bulunan parçalar| L[Dil modeli<br>Fake veya OpenAI uyumlu]
+    L -->|cevap + kaynak kimlikleri| C
+    I[İşletme paneli] -->|belge| DB
+    DB --> B[Arka plan işleyici<br>metin, parçalama, embedding]
+    B --> DB
+```
+
+Tek bir ASP.NET Core uygulaması ve tek bir veritabanı vardır. Belge kuyruğu da veritabanındadır, ayrı bir mesaj kuyruğu yoktur. Her sorgu, `AppDbContext` içindeki filtreyle işletme kimliğine göre süzülür.
 
 ## Çalıştırma
 
@@ -27,6 +46,8 @@ Panelde sitenin adresi "İzinli siteler" alanına eklenir, ardından verilen sat
 ```html
 <script src="https://ALAN-ADI/widget.js" data-bot="PUBLIC_BOT_ID" defer></script>
 ```
+
+![İşletme paneli](docs/ekran/panel.png)
 
 Widget, Shadow DOM sayesinde sitenin stillerinden etkilenmez. Cevaplar sayfaya yalnızca düz metin olarak yazılır, HTML olarak çalıştırılmaz.
 
@@ -83,6 +104,24 @@ docker compose run --rm --build evaluation
 Komut, `degerlendirme/sorular.json` içindeki 30 soruyu geçici bir veritabanında sorar ve `degerlendirme/raporlar` klasörüne tarihli bir rapor yazar. Rapor üç arama yöntemini (vektör, metin, hibrit) Hit@1, Hit@5 ve MRR ile karşılaştırır, ayrıca doğru "bulamadım" ve beklenen bilgi oranını verir.
 
 Sahte sağlayıcıyla üretilen raporların adı `-fake` ile biter ve içinde uyarı bulunur; bu sayılar gerçek bir modelin başarısını göstermez. Gerçek bir model ayarlıysa komut önce yaklaşık çağrı sayısını yazar ve açık onay olmadan başlamaz.
+
+## Güvenlik
+
+- İşletme verisi tek noktadaki sorgu filtresiyle ayrılır; testler filtre kaldırılınca başarısız olur.
+- Panelde CSRF koruması, tüm sayfalarda içerik güvenlik politikası (CSP) vardır.
+- IP ve bot başına istek sınırı ile günlük LLM çağrı kotası uygulanır.
+- Sorular IP adresi olmadan saklanır ve 30 gün sonra silinir.
+
+## Bilinen sınırlar
+
+- Gerçek bir dil modeliyle henüz ölçüm yapılmadı.
+- Taranmış (resim) PDF'ler okunmaz. Karmaşık tablolu PDF'ler denenmedi.
+- Uygulama tek kopya çalışacak şekilde tasarlandı.
+- E-posta doğrulama ve şifre sıfırlama yoktur.
+
+## Yayına alma
+
+Üretim ayarları, barındırma karşılaştırması ve yedekleme: [docs/YAYINLAMA.md](docs/YAYINLAMA.md)
 
 ## Klasörler
 

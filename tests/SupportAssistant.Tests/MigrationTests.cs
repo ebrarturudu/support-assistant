@@ -4,7 +4,7 @@ using SupportAssistant.Data;
 
 namespace SupportAssistant.Tests;
 
-public class MigrationTests(TestApp app) : IClassFixture<TestApp>
+public class MigrationTests(TestApp app)
 {
     [Fact]
     public async Task Startup_migration_enables_pgvector()

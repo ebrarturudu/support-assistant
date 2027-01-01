@@ -23,4 +23,8 @@
     <ProjectReference Include="..\..\src\SupportAssistant\SupportAssistant.csproj" />
   </ItemGroup>
 
+  <ItemGroup>
+    <Content Include="..\..\demo-veri\mavi-raf\*.md" LinkBase="mavi-raf" CopyToOutputDirectory="PreserveNewest" />
+  </ItemGroup>
+
 </Project>

@@ -22,6 +22,7 @@ services:
     build: .
     environment:
       ConnectionStrings__Default: Host=db;Database=support_assistant;Username=support;Password=${POSTGRES_PASSWORD:-yerel-gelistirme-sifresi}
+      Registration__Enabled: ${REGISTRATION_ENABLED:-true}
     ports:
       - "127.0.0.1:8080:8080"
     depends_on:

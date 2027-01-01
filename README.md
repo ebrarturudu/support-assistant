@@ -2,7 +2,7 @@
 
 İşletme belgelerinden kaynak göstererek cevap veren, web sitelerine tek satır kodla eklenebilen RAG tabanlı müşteri destek botu.
 
-> Geliştirme aşamasında. Şu an uygulama iskeleti, veritabanı ve sağlık kontrolü hazır. Hedeflenen kapsam: [docs/SPEC.md](docs/SPEC.md)
+> Geliştirme aşamasında. Hesap açma, belge yükleme ve belgelerin arka planda parçalanması hazır (şimdilik yalnızca API). Arama, sohbet ve arayüz henüz yok. Hedeflenen kapsam: [docs/SPEC.md](docs/SPEC.md)
 
 **Teknolojiler:** ASP.NET Core (.NET 10), EF Core, PostgreSQL + pgvector, Docker, xUnit, GitHub Actions
 
